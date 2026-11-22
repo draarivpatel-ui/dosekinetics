@@ -2,9 +2,9 @@
   if (typeof module === "object" && module.exports) {
     module.exports = factory();
   } else {
-    root.DoseKineticsApp = factory(root.DoseKineticsEngine, root.DoseKineticsSvg);
+    root.DoseKineticsApp = factory(root.DoseKineticsEngine, root.DoseKineticsSvg, root.DoseKineticsPopulations, root.DoseKineticsReport);
   }
-})(typeof globalThis !== "undefined" ? globalThis : this, function (Engine, Svg) {
+})(typeof globalThis !== "undefined" ? globalThis : this, function (Engine, Svg, Populations, Report) {
   "use strict";
 
   function createController(doc) {
@@ -30,7 +30,13 @@
       serumCreatinine: 1.0,
       perturbType: "none",
       perturbIndex: 4,
-      delayHours: 4
+      delayHours: 4,
+      populations: { standard: true, pediatric: true, renal: true, hepatic: false, missed: false, catchup: false },
+      tdmPeakMgL: 48,
+      tdmTroughMgL: 3,
+      tdmDoseStepMg: 50,
+      tdmRecommendation: null,
+      lastReportSha: null
     };
 
     const $ = (id) => d.getElementById(id);
@@ -76,6 +82,19 @@
         "delay-hours": state.delayHours
       };
       for (const [id, val] of Object.entries(map)) {
+        const node = $(id);
+        if (node) node.value = String(val);
+      }
+      for (const pid of Object.keys(state.populations)) {
+        const chip = $(`pop-${pid}`);
+        if (chip) chip.checked = !!state.populations[pid];
+      }
+      const tdmMap = {
+        "tdm-peak": state.tdmPeakMgL,
+        "tdm-trough": state.tdmTroughMgL,
+        "tdm-dose-step": state.tdmDoseStepMg
+      };
+      for (const [id, val] of Object.entries(tdmMap)) {
         const node = $(id);
         if (node) node.value = String(val);
       }
@@ -211,6 +230,264 @@
           triggerDownload("dosekinetics_report.json", report.json, "application/json");
         });
       }
+
+      // Population comparator chips: each toggles one fixture curve on the shared plot.
+      if (Populations) {
+        for (const sc of Populations.POPULATION_SCENARIOS) {
+          const chip = $(`pop-${sc.id}`);
+          if (chip) {
+            chip.addEventListener("change", () => {
+              state.populations[sc.id] = !!chip.checked;
+              scheduleRender();
+            });
+          }
+        }
+      }
+
+      onChange("tdm-peak", (v) => { state.tdmPeakMgL = num(v, 48, 0.1, 200); });
+      onChange("tdm-trough", (v) => { state.tdmTroughMgL = num(v, 3, 0, 200); });
+      onChange("tdm-dose-step", (v) => { state.tdmDoseStepMg = num(v, 50, 5, 500); });
+
+      const tdmFill = $("btn-tdm-fill");
+      if (tdmFill) {
+        tdmFill.addEventListener("click", () => {
+          const out = buildCurrentSimulation();
+          state.tdmPeakMgL = Number(out.nominal.summary.lastIntervalPeak.toFixed(2));
+          state.tdmTroughMgL = Number(out.nominal.summary.lastIntervalTrough.toFixed(2));
+          syncInputsFromState();
+          render();
+        });
+      }
+
+      const tdmSolve = $("btn-tdm-solve");
+      if (tdmSolve) {
+        tdmSolve.addEventListener("click", () => {
+          const drug = currentDrug();
+          const pk = Engine.derivePatientPK(drug, state);
+          state.tdmRecommendation = Populations.recommendDoseAdjustment({
+            vdL: pk.vdL,
+            kePerH: pk.kePerH,
+            route: state.route,
+            kaPerH: state.kaPerH,
+            bioavailabilityF: state.bioavailabilityF,
+            infusionDurationH: state.infusionDurationH,
+            doseMg: state.doseMg,
+            intervalH: state.intervalH,
+            measuredPeakMgL: state.tdmPeakMgL,
+            measuredTroughMgL: state.tdmTroughMgL,
+            mecMgL: state.mecMgL,
+            mtcMgL: state.mtcMgL,
+            doseStepMg: state.tdmDoseStepMg
+          });
+          render();
+        });
+      }
+
+      const reportBtn = $("btn-report-json");
+      if (reportBtn) {
+        reportBtn.addEventListener("click", () => {
+          const report = buildSignedReport();
+          triggerDownload("dosekinetics_signed_report.json", report.json, "application/json");
+        });
+      }
+
+      const mdBtn = $("btn-report-md");
+      if (mdBtn) {
+        mdBtn.addEventListener("click", () => {
+          const report = buildSignedReport();
+          triggerDownload("dosekinetics_report.md", report.markdown, "text/markdown");
+        });
+      }
+
+      const csvRepBtn = $("btn-report-csv");
+      if (csvRepBtn) {
+        csvRepBtn.addEventListener("click", () => {
+          const out = buildCurrentSimulation();
+          const csv = out.comparator
+            ? Report.comparatorCsvRows(out.comparator)
+            : Engine.exportSeriesToCsv(out.nominal, out.hasCompare ? out.comparison : null);
+          triggerDownload("dosekinetics_comparator.csv", csv, "text/csv");
+        });
+      }
+
+      const bmBtn = $("btn-bookmark");
+      if (bmBtn) {
+        bmBtn.addEventListener("click", () => {
+          const hash = Report.encodeScenarioHash(state, state.drugId);
+          writeBookmark(hash);
+        });
+      }
+
+      const verifyBtn = $("btn-verify-report");
+      if (verifyBtn) {
+        verifyBtn.addEventListener("click", () => {
+          const node = $("verify-input");
+          showVerifyResult(node ? Report.verifyReportIntegrity(node.value) : { valid: false, reason: "no report pasted" });
+        });
+      }
+
+      const tamperBtn = $("btn-tamper-demo");
+      if (tamperBtn) {
+        tamperBtn.addEventListener("click", () => {
+          const report = buildSignedReport();
+          const intact = Report.verifyReportIntegrity(report.json);
+          const edited = JSON.parse(report.json);
+          if (edited.regimen) edited.regimen.doseMg = (edited.regimen.doseMg || 0) + 999;
+          else edited.summary = { peakConc: 9999 };
+          const tampered = Report.verifyReportIntegrity(edited);
+          const lines = [
+            `Signed report digest sha256 ${intact.expectedSha ? intact.expectedSha.slice(0, 24) : "-"}... intact verify: ${intact.valid ? "PASS" : "FAIL"}`,
+            `Edited doseMg by +999 mg, re-verified: ${tampered.valid ? "MISSED (bad)" : "TAMPER DETECTED"}`,
+            `Tamper demo ${!tampered.valid && intact.valid ? "passed" : "failed"}: any byte-level change flips the digest.`
+          ];
+          showVerifyResult({ valid: !tampered.valid && intact.valid, reason: lines.join("\n") });
+        });
+      }
+
+      const stBtn = $("btn-self-test");
+      if (stBtn) {
+        stBtn.addEventListener("click", () => {
+          const results = Report.runSelfTests();
+          renderSelfTests(results);
+        });
+      }
+    }
+
+    function buildSignedReport() {
+      if (!Report) return null;
+      const out = buildCurrentSimulation();
+      const payload = Report.buildReportPayload({
+        drug: currentDrug(),
+        patient: out.pk.metrics,
+        pk: out.pk,
+        sim: out.nominal,
+        regimen: {
+          route: state.route,
+          doseMg: state.doseMg,
+          loadingDoseMg: state.loadingDoseMg,
+          intervalH: state.intervalH,
+          numDoses: state.numDoses,
+          mecMgL: state.mecMgL,
+          mtcMgL: state.mtcMgL
+        },
+        comparatorScenarios: out.comparator ? out.comparator.scenarios : null,
+        tdm: state.tdmRecommendation ? {
+          measuredPeakMgL: state.tdmRecommendation.measured ? state.tdmRecommendation.measured.peakMgL : state.tdmPeakMgL,
+          measuredTroughMgL: state.tdmRecommendation.measured ? state.tdmRecommendation.measured.troughMgL : state.tdmTroughMgL,
+          doseMg: state.tdmRecommendation.doseMg,
+          intervalH: state.tdmRecommendation.intervalH,
+          keEstimateH: state.tdmRecommendation.keEstimateH,
+          feasible: state.tdmRecommendation.feasible
+        } : null
+      });
+      const signed = Report.exportSignedReport(payload);
+      const parsed = JSON.parse(signed.json);
+      const markdown = Report.buildMarkdownReport(parsed);
+      state.lastReportSha = signed.sha256;
+      setText("report-sha", `sha256 ${signed.sha256.slice(0, 24)}... (canonical JSON, tamper-evident)`);
+      return { json: signed.json, markdown, sha256: signed.sha256, payload: parsed };
+    }
+
+    function writeBookmark(hash) {
+      const node = $("bookmark-url");
+      let href = hash;
+      if (typeof window !== "undefined" && window.location) {
+        try {
+          if (window.history && window.history.replaceState) {
+            window.history.replaceState(null, "", `${window.location.pathname}${window.location.search}${hash}`);
+          } else {
+            window.location.hash = hash;
+          }
+          href = `${window.location.origin}${window.location.pathname}${hash}`;
+        } catch (err) {
+          href = hash;
+        }
+      }
+      if (node) node.value = href;
+      if (typeof navigator !== "undefined" && navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(href).catch(() => {});
+      }
+    }
+
+    function showVerifyResult(res) {
+      const node = $("verify-result");
+      if (!node || !res) return;
+      node.textContent = "";
+      const head = d.createElement("span");
+      head.className = res.valid ? "ok" : "bad";
+      head.textContent = res.valid ? "INTEGRITY VERIFIED" : "INTEGRITY FAILED";
+      node.appendChild(head);
+      const body = d.createElement("div");
+      body.textContent = res.reason || "";
+      node.appendChild(body);
+      if (res.expectedSha) {
+        const dig = d.createElement("div");
+        dig.textContent = `expected sha256 ${res.expectedSha.slice(0, 32)}...`;
+        node.appendChild(dig);
+      }
+      if (res.actualSha && res.actualSha !== res.expectedSha) {
+        const dig = d.createElement("div");
+        dig.textContent = `recomputed sha256 ${res.actualSha.slice(0, 32)}...`;
+        node.appendChild(dig);
+      }
+    }
+
+    function renderSelfTests(results) {
+      const passed = results.filter((r) => r.pass).length;
+      const count = $("selftest-count");
+      if (count) {
+        count.textContent = `${passed}/${results.length} checks pass`;
+        count.className = `selftest-count ${passed === results.length ? "pass" : "fail"}`;
+      }
+      const list = $("selftest-list");
+      if (list) {
+        list.textContent = "";
+        for (const r of results) {
+          const li = d.createElement("li");
+          const mark = d.createElement("span");
+          mark.className = `selftest-mark ${r.pass ? "pass" : "fail"}`;
+          mark.textContent = r.pass ? "PASS" : "FAIL";
+          li.appendChild(mark);
+          const wrap = d.createElement("span");
+          const name = d.createElement("span");
+          name.textContent = r.name;
+          wrap.appendChild(name);
+          const det = d.createElement("span");
+          det.className = "selftest-detail";
+          det.textContent = r.detail;
+          wrap.appendChild(det);
+          li.appendChild(wrap);
+          list.appendChild(li);
+        }
+      }
+    }
+
+    function restoreFromHash() {
+      if (!Report || typeof window === "undefined" || !window.location) return false;
+      const decoded = Report.decodeScenarioHash(window.location.hash || "");
+      if (!decoded) return false;
+      if (decoded.drugId && Engine.PRESET_DRUGS.some((x) => x.id === decoded.drugId)) {
+        state.drugId = decoded.drugId;
+        const drug = currentDrug();
+        state.route = drug.route;
+        state.doseMg = drug.defaultDoseMg;
+        state.intervalH = drug.defaultIntervalH;
+        state.infusionDurationH = drug.infusionDurationH || 1.0;
+        state.kaPerH = drug.kaPerH;
+        state.bioavailabilityF = drug.bioavailabilityF;
+        state.mecMgL = drug.mecMgL;
+        state.mtcMgL = drug.mtcMgL;
+      }
+      for (const [k, v] of Object.entries(decoded)) {
+        if (k === "drugId" || k === "populations") continue;
+        state[k] = v;
+      }
+      if (decoded.populations) {
+        for (const k of Object.keys(state.populations)) {
+          if (k in decoded.populations) state.populations[k] = !!decoded.populations[k];
+        }
+      }
+      return true;
     }
 
     function triggerDownload(filename, content, mime) {
@@ -294,7 +571,35 @@
         state
       );
 
-      return { drug, pk, nominal, comparison, hasCompare, sim2, optimizer };
+      // Population comparator: same regimen replayed through each enabled fixture.
+      // Guarded so the 4-file DOM mocks in the test-suite keep working without the
+      // populations module present.
+      let comparator = null;
+      if (Populations) {
+        const enabled = Object.keys(state.populations).filter((k) => state.populations[k]);
+        if (enabled.length) {
+          comparator = Populations.runComparator(
+            drug,
+            state,
+            {
+              doseMg: state.doseMg,
+              loadingDoseMg: state.loadingDoseMg,
+              intervalH: state.intervalH,
+              numDoses: state.numDoses,
+              mecMgL: state.mecMgL,
+              mtcMgL: state.mtcMgL,
+              route: state.route,
+              infusionDurationH: state.infusionDurationH,
+              kaPerH: state.kaPerH,
+              bioavailabilityF: state.bioavailabilityF,
+              dtH: 0.1
+            },
+            enabled
+          );
+        }
+      }
+
+      return { drug, pk, nominal, comparison, hasCompare, sim2, optimizer, comparator };
     }
 
     function clampFrac(x) {
@@ -307,7 +612,7 @@
     }
 
     function render() {
-      const { drug, pk, nominal, comparison, hasCompare, sim2, optimizer } = buildCurrentSimulation();
+      const { drug, pk, nominal, comparison, hasCompare, sim2, optimizer, comparator } = buildCurrentSimulation();
       const s = nominal.summary;
 
       setText("kpi-crcl", `${pk.metrics.crClMlMin.toFixed(1)} mL/min`);
@@ -403,6 +708,155 @@
           curveBody.appendChild(tr);
         }
       }
+
+      renderComparator(comparator, nominal);
+      renderTdm();
+    }
+
+    function renderComparator(comparator, nominal) {
+      if (!Populations || !comparator) {
+        const chart = $("chart-compare");
+        if (chart) {
+          while (chart.firstChild) chart.removeChild(chart.firstChild);
+        }
+        const body = $("comparator-body");
+        if (body) {
+          body.textContent = "";
+          const tr = d.createElement("tr");
+          const td = d.createElement("td");
+          td.textContent = "Enable at least one population fixture to draw the overlay.";
+          tr.appendChild(td);
+          body.appendChild(tr);
+        }
+        setText("comparator-summary", "No population fixture is enabled.");
+        return;
+      }
+      if (Svg) {
+        Svg.renderCompareChart($("chart-compare"), {
+          series: comparator.scenarios.map((sc) => ({
+            id: sc.id,
+            label: sc.shortLabel,
+            color: sc.color,
+            dash: sc.dash,
+            points: sc.sim.points
+          })),
+          mecMgL: state.mecMgL,
+          mtcMgL: state.mtcMgL,
+          events: nominal.events
+        });
+      }
+
+      const body = $("comparator-body");
+      if (body) {
+        body.textContent = "";
+        for (const sc of comparator.scenarios) {
+          const m = sc.metrics;
+          const tr = d.createElement("tr");
+          const tdLabel = d.createElement("td");
+          const sw = d.createElement("span");
+          sw.className = `comparator-swatch sw-${sc.id}`;
+          tdLabel.appendChild(sw);
+          const name = d.createElement("span");
+          name.textContent = sc.label;
+          tdLabel.appendChild(name);
+          tr.appendChild(tdLabel);
+          const add = (txt) => {
+            const td = d.createElement("td");
+            td.textContent = txt;
+            tr.appendChild(td);
+          };
+          add(`${sc.doseMg.toFixed(0)} mg`);
+          add(m.cmax.toFixed(1));
+          add(m.cmin.toFixed(2));
+          add(m.aucTau.toFixed(1));
+          add(`${m.timeInWindowPct.toFixed(0)}%`);
+          add(m.hoursAboveMtc.toFixed(1));
+          add(m.accumIndex.toFixed(2));
+          add(m.halfLifeH.toFixed(1));
+          body.appendChild(tr);
+        }
+      }
+
+      const summary = $("comparator-summary");
+      if (summary) {
+        const renal = comparator.scenarios.find((x) => x.id === "renal");
+        const std = comparator.scenarios.find((x) => x.id === "standard");
+        if (renal && std) {
+          summary.textContent = `Renal impairment stretches t1/2 ${std.metrics.halfLifeH.toFixed(1)} h to ${renal.metrics.halfLifeH.toFixed(1)} h and lifts trough ${std.metrics.cmin.toFixed(1)} to ${renal.metrics.cmin.toFixed(1)} mg/L on the identical regimen.`;
+        } else {
+          summary.textContent = `${comparator.scenarios.length} population fixtures overlaid on one axis.`;
+        }
+      }
+    }
+
+    function renderTdm() {
+      const out = $("tdm-result");
+      const candBody = $("tdm-candidates");
+      if (!out && !candBody) return;
+      const rec = state.tdmRecommendation;
+      if (out) {
+        out.textContent = "";
+        if (!rec) {
+          const p = d.createElement("div");
+          p.textContent = "Enter a measured peak and trough, then run the adjuster for a deterministic linear-scaling recommendation.";
+          out.appendChild(p);
+        } else if (rec.noAdjustmentNeeded) {
+          const p = d.createElement("div");
+          p.className = "tdm-pick";
+          p.textContent = "Measured levels already sit inside the window: no dose change recommended.";
+          out.appendChild(p);
+        } else {
+          const head = d.createElement("div");
+          head.className = rec.feasible ? "tdm-pick" : "tdm-warn";
+          head.textContent = rec.feasible
+            ? `Recommended: ${rec.doseMg} mg q${rec.intervalH}h (predicted peak ${rec.predicted.peakMgL.toFixed(1)}, trough ${rec.predicted.troughMgL.toFixed(2)} mg/L)`
+            : `Closest fit: ${rec.doseMg} mg q${rec.intervalH}h (no grid regimen fully inside window)`;
+          out.appendChild(head);
+          const ke = d.createElement("div");
+          ke.textContent = `ke estimated from levels: ${rec.keEstimateH.toFixed(4)} /h (t1/2 ${(Math.LN2 / rec.keEstimateH).toFixed(1)} h)`;
+          out.appendChild(ke);
+          const ul = d.createElement("ul");
+          for (const line of rec.rationale) {
+            const li = d.createElement("li");
+            li.textContent = line;
+            ul.appendChild(li);
+          }
+          for (const w of rec.warnings || []) {
+            const li = d.createElement("li");
+            li.textContent = w;
+            ul.appendChild(li);
+          }
+          out.appendChild(ul);
+          const ver = d.createElement("div");
+          ver.textContent = rec.verified
+            ? `Engine verification of pick: peak ${rec.verified.peakMgL.toFixed(1)}, trough ${rec.verified.troughMgL.toFixed(2)} mg/L (${rec.verified.inWindow ? "in window" : "out of window"})`
+            : "";
+          out.appendChild(ver);
+        }
+      }
+      if (candBody) {
+        candBody.textContent = "";
+        const cands = rec && Array.isArray(rec.candidates) ? rec.candidates : [];
+        for (const c of cands) {
+          const tr = d.createElement("tr");
+          const add = (txt) => {
+            const td = d.createElement("td");
+            td.textContent = txt;
+            tr.appendChild(td);
+          };
+          add(`${c.doseMg} mg`);
+          add(`q${c.intervalH}h`);
+          add(c.predictedPeakMgL.toFixed(1));
+          add(c.predictedTroughMgL.toFixed(2));
+          const td = d.createElement("td");
+          const pill = d.createElement("span");
+          pill.className = c.inWindow ? "pill-ok" : "pill-warn";
+          pill.textContent = c.inWindow ? "In Window" : "Out of Band";
+          td.appendChild(pill);
+          tr.appendChild(td);
+          candBody.appendChild(tr);
+        }
+      }
     }
 
     function init() {
@@ -415,6 +869,7 @@
           sel.appendChild(opt);
         });
       }
+      restoreFromHash();
       bindTabs();
       bindInputs();
       syncInputsFromState();

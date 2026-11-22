@@ -14,6 +14,8 @@ const css = read("styles.css");
 const appSrc = read("js/app.js");
 const svgSrc = read("js/ui-svg.js");
 const engineSrc = read("js/pk-engine.js");
+const popSrc = read("js/pk-populations.js");
+const repSrc = read("js/pk-report.js");
 
 /* ------------------------------------------------------------------ */
 /* Content Security Policy                                              */
@@ -63,8 +65,13 @@ test("ui-svg.js never assigns to innerHTML", () => {
   assert.ok(!/\.innerHTML\s*=[^=]/.test(svgSrc));
 });
 
+test("pk-populations.js and pk-report.js never assign to innerHTML", () => {
+  assert.ok(!/\.innerHTML\s*=[^=]/.test(popSrc));
+  assert.ok(!/\.innerHTML\s*=[^=]/.test(repSrc));
+});
+
 test("no eval, Function constructor or document.write anywhere", () => {
-  for (const [name, src] of [["app.js", appSrc], ["ui-svg.js", svgSrc], ["pk-engine.js", engineSrc]]) {
+  for (const [name, src] of [["app.js", appSrc], ["ui-svg.js", svgSrc], ["pk-engine.js", engineSrc], ["pk-populations.js", popSrc], ["pk-report.js", repSrc]]) {
     assert.ok(!/\beval\s*\(/.test(src), `eval in ${name}`);
     assert.ok(!/new\s+Function\s*\(/.test(src), `Function() in ${name}`);
     assert.ok(!/document\.write/.test(src), `document.write in ${name}`);
@@ -185,6 +192,8 @@ const shipped = [
   ["js/app.js", appSrc],
   ["js/ui-svg.js", svgSrc],
   ["js/pk-engine.js", engineSrc],
+  ["js/pk-populations.js", popSrc],
+  ["js/pk-report.js", repSrc],
 ];
 
 for (const [name, text] of shipped) {

@@ -67,6 +67,8 @@
       <button class="tab" role="tab" id="tab-twocomp" aria-selected="false" aria-controls="panel-twocomp" type="button">02 Two-Compartment</button>
       <button class="tab" role="tab" id="tab-renal" aria-selected="false" aria-controls="panel-renal" type="button">03 Renal &amp; Equations</button>
       <button class="tab" role="tab" id="tab-optimizer" aria-selected="false" aria-controls="panel-optimizer" type="button">04 Optimizer &amp; Data</button>
+      <button class="tab" role="tab" id="tab-populations" aria-selected="false" aria-controls="panel-populations" type="button">05 Populations &amp; TDM</button>
+      <button class="tab" role="tab" id="tab-reports" aria-selected="false" aria-controls="panel-reports" type="button">06 Reports &amp; Verify</button>
     </div>
 
     <div class="layout-split">
@@ -232,11 +234,118 @@
             </div>
           </div>
         </div>
+
+        <div id="panel-populations" class="panel" role="tabpanel" aria-labelledby="tab-populations">
+          <div class="card">
+            <h2>Population &amp; Impairment Dosing Comparator <span class="mono legend-note">Same regimen, six fixtures</span></h2>
+            <div class="chip-row" id="pop-chip-row">
+              <label class="pop-chip" for="pop-standard"><input type="checkbox" id="pop-standard" checked> Standard Adult</label>
+              <label class="pop-chip" for="pop-pediatric"><input type="checkbox" id="pop-pediatric" checked> Pediatric Weight-Based</label>
+              <label class="pop-chip" for="pop-renal"><input type="checkbox" id="pop-renal" checked> Renal Impairment</label>
+              <label class="pop-chip" for="pop-hepatic"><input type="checkbox" id="pop-hepatic"> Hepatic Reduced</label>
+              <label class="pop-chip" for="pop-missed"><input type="checkbox" id="pop-missed"> Missed Dose</label>
+              <label class="pop-chip" for="pop-catchup"><input type="checkbox" id="pop-catchup"> Double-Dose Catch-Up</label>
+            </div>
+            <svg id="chart-compare" class="chart-svg" viewBox="0 0 820 360" role="img" aria-label="Population comparison of plasma concentration versus time"></svg>
+            <div class="table-wrap mt-09">
+              <table>
+                <thead>
+                  <tr><th>Scenario</th><th>Dose</th><th>Cmax</th><th>Cmin</th><th>AUC_tau</th><th>% Window</th><th>h &gt; MTC</th><th>R_ac</th><th>t1/2</th></tr>
+                </thead>
+                <tbody id="comparator-body"></tbody>
+              </table>
+            </div>
+            <p id="comparator-summary" class="panel-note">Overlay the identical regimen across patient fixtures on one shared axis: Cmax, Cmin, AUC per interval, window occupancy, accumulation index, and half-life side by side.</p>
+          </div>
+
+          <div class="card">
+            <h2>Therapeutic Drug Monitoring Dose Adjuster</h2>
+            <div class="perturb-grid">
+              <div class="field">
+                <label for="tdm-peak">Measured Peak (mg/L)</label>
+                <input id="tdm-peak" type="number" min="0.1" max="200" step="0.5" value="48">
+              </div>
+              <div class="field">
+                <label for="tdm-trough">Measured Trough (mg/L)</label>
+                <input id="tdm-trough" type="number" min="0" max="200" step="0.5" value="3">
+              </div>
+              <div class="field">
+                <label for="tdm-dose-step">Dose Rounding Step (mg)</label>
+                <input id="tdm-dose-step" type="number" min="5" max="500" step="5" value="50">
+              </div>
+            </div>
+            <div class="btn-row">
+              <button id="btn-tdm-fill" class="btn" type="button">Use Simulated Levels</button>
+              <button id="btn-tdm-solve" class="btn btn-primary" type="button">Recommend Adjustment</button>
+            </div>
+            <div id="tdm-result" class="tdm-result" aria-live="polite"></div>
+            <div class="table-wrap mt-09">
+              <table>
+                <thead>
+                  <tr><th>Dose</th><th>Interval</th><th>Pred Peak</th><th>Pred Trough</th><th>Verdict</th></tr>
+                </thead>
+                <tbody id="tdm-candidates"></tbody>
+              </table>
+            </div>
+            <p class="panel-note">The adjuster estimates ke from the measured peak/trough ratio, then linearly rescales dose and adjusts the interval to land peak at or below 0.9*MTC and trough at or above 1.05*MEC. Educational PK math only, never a prescribing recommendation.</p>
+          </div>
+        </div>
+
+        <div id="panel-reports" class="panel" role="tabpanel" aria-labelledby="tab-reports">
+          <div class="card">
+            <h2>Signed Simulation Report Export</h2>
+            <div class="btn-row">
+              <button id="btn-report-json" class="btn btn-primary" type="button">Signed JSON</button>
+              <button id="btn-report-md" class="btn" type="button">Markdown Report</button>
+              <button id="btn-report-csv" class="btn" type="button">Comparator CSV</button>
+            </div>
+            <div class="formula-item mt-09">Payload integrity digest<code id="report-sha">Export a report to compute its SHA-256</code></div>
+            <p class="panel-note">Every export embeds a FIPS 180-4 SHA-256 digest of the canonical JSON payload, so a saved report is byte-level tamper-evident and replayable offline.</p>
+          </div>
+
+          <div class="card">
+            <h2>Scenario Bookmark (#pk=)</h2>
+            <div class="btn-row">
+              <button id="btn-bookmark" class="btn" type="button">Generate Bookmark Link</button>
+            </div>
+            <div class="field mt-09">
+              <label for="bookmark-url">Bookmark URL</label>
+              <input id="bookmark-url" type="text" readonly value="">
+            </div>
+            <p class="panel-note">The full scenario encodes into the URL hash, so this exact state restores on open with no server round-trip. Fields are whitelisted and clamped on decode.</p>
+          </div>
+
+          <div class="card">
+            <h2>Report Integrity &amp; Tamper Check</h2>
+            <div class="field">
+              <label for="verify-input">Signed report JSON</label>
+              <textarea id="verify-input" rows="5" spellcheck="false" placeholder='{"schema":"dosekinetics-report/2", ...}'></textarea>
+            </div>
+            <div class="btn-row">
+              <button id="btn-verify-report" class="btn" type="button">Verify Pasted Report</button>
+              <button id="btn-tamper-demo" class="btn" type="button">Run Tamper Demo</button>
+            </div>
+            <div id="verify-result" class="verify-result" aria-live="polite"></div>
+            <p class="panel-note">Paste a signed report JSON to re-verify its digest, or run the tamper demo which signs, edits, and re-checks a report in-page.</p>
+          </div>
+
+          <div class="card">
+            <h2>In-Page Deterministic Self-Tests</h2>
+            <div class="btn-row">
+              <button id="btn-self-test" class="btn btn-primary" type="button">Run Self-Tests</button>
+              <span id="selftest-count" class="selftest-count">Not run yet</span>
+            </div>
+            <ul id="selftest-list" class="selftest-list"></ul>
+            <p class="panel-note">Closed-form PK invariants run against the live engine: Bateman mass balance, ln(2)/ke half-life, dose proportionality, accumulation convergence, CSV escaping, bookmark decode, and SHA-256 tamper detection.</p>
+          </div>
+        </div>
       </section>
     </div>
   </main>
 
   <script src="js/pk-engine.js"></script>
+  <script src="js/pk-populations.js"></script>
+  <script src="js/pk-report.js"></script>
   <script src="js/ui-svg.js"></script>
   <script src="js/app.js"></script>
 </body>

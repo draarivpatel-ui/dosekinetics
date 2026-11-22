@@ -229,7 +229,14 @@
 
     const vdL = vdLPerKg * metrics.dosingWeightKg;
     const renalRatio = metrics.crClMlMin / crClRefMlMin;
-    const clMultiplier = (1 - fr) + fr * renalRatio;
+    // Optional hepatic impairment scaling: the non-renal clearance share (1 - fr) is
+    // multiplied by patient.hepaticRatio (1 = intact liver function). fr = 1 drugs are
+    // purely renal and therefore insensitive, matching the fixture pharmacology.
+    const hepaticRatio = patient.hepaticRatio === undefined ? 1 : Number(patient.hepaticRatio);
+    if (!(Number.isFinite(hepaticRatio) && hepaticRatio > 0)) {
+      throw new Error("hepaticRatio must be a positive finite number");
+    }
+    const clMultiplier = (1 - fr) * hepaticRatio + fr * renalRatio;
     const clLPerH = clRefLPerH * clMultiplier;
     assertPositive(clLPerH, "patient clearance clLPerH");
     const kePerH = clLPerH / vdL;
@@ -242,7 +249,8 @@
       kePerH,
       halfLifeH,
       clMultiplier,
-      renalRatio
+      renalRatio,
+      hepaticRatio
     };
   }
 
