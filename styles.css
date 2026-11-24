@@ -123,6 +123,7 @@ html, body {
   font-weight: 600;
   font-size: 0.86rem;
   cursor: pointer;
+  min-height: 44px;
 }
 .tab[aria-selected="true"] {
   background: rgba(56, 189, 248, 0.12);
@@ -174,6 +175,7 @@ html, body {
   color: var(--text);
   font-family: var(--mono);
   font-size: 0.86rem;
+  min-height: 40px;
 }
 .btn-row { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 0.75rem; }
 .btn {
@@ -412,4 +414,13 @@ textarea {
   .site-header, .tabs, .controls-col { display: none; }
   body { background: #fff; color: #000; }
   .card { border-color: #ccc; background: #fff; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }

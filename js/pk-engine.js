@@ -412,9 +412,6 @@
 
     let peakC = 0;
     let peakTimeH = 0;
-    let inWindowCount = 0;
-    let toxicCount = 0;
-    let subTherapeuticCount = 0;
     let aucTotal = 0;
 
     for (let s = 0; s <= steps; s++) {
@@ -432,18 +429,50 @@
         peakTimeH = t;
       }
       if (s > 0) {
-        const prevC = points[s - 1].conc;
-        aucTotal += 0.5 * (prevC + c) * dtH;
-      }
-      if (c >= mec && c <= mtc) {
-        inWindowCount++;
-      } else if (c > mtc) {
-        toxicCount++;
-      } else {
-        subTherapeuticCount++;
+        const prev = points[points.length - 1];
+        const segH = t - prev.timeH;
+        aucTotal += 0.5 * (prev.conc + c) * segH;
       }
       points.push({ timeH: t, conc: c });
     }
+
+    // Time in each exposure class is a duration integral over the piecewise-linear
+    // concentration curve, not a count of grid samples. Splitting segments at the
+    // MEC/MTC crossings keeps the final shortened grid segment and every crossing
+    // weighted by hours rather than by how many output nodes happen to exist.
+    function exposureClass(c) {
+      if (c >= mec && c <= mtc) return "window";
+      if (c > mtc) return "toxic";
+      return "sub";
+    }
+    const exposureHours = { window: 0, toxic: 0, sub: 0 };
+    for (let pi = 1; pi < points.length; pi++) {
+      const p0 = points[pi - 1];
+      const p1 = points[pi];
+      const width = p1.timeH - p0.timeH;
+      if (!(width > 0)) continue;
+      const cuts = [p0.timeH, p1.timeH];
+      for (const threshold of [mec, mtc]) {
+        if (!Number.isFinite(threshold)) continue;
+        const dc0 = p0.conc - threshold;
+        const dc1 = p1.conc - threshold;
+        if ((dc0 < 0 && dc1 > 0) || (dc0 > 0 && dc1 < 0)) {
+          const frac = (threshold - p0.conc) / (p1.conc - p0.conc);
+          if (frac > 0 && frac < 1) cuts.push(p0.timeH + frac * width);
+        }
+      }
+      cuts.sort((a, b) => a - b);
+      for (let ci = 1; ci < cuts.length; ci++) {
+        const aT = cuts[ci - 1], bT = cuts[ci];
+        if (!(bT > aT)) continue;
+        const midT = (aT + bT) / 2;
+        const frac = (midT - p0.timeH) / width;
+        const midC = p0.conc + frac * (p1.conc - p0.conc);
+        exposureHours[exposureClass(midC)] += bT - aT;
+      }
+    }
+    const observedHorizon = points.length > 1 ? points[points.length - 1].timeH - points[0].timeH : totalHorizonH;
+    const exposureDenom = observedHorizon > 0 ? observedHorizon : totalHorizonH;
 
     // Analytical steady-state metrics for a constant maintenance dose & interval. IV routes are
     // fully bioavailable by definition, so F only scales the oral branch. With caller-supplied
@@ -502,7 +531,6 @@
       }
     }
 
-    const totalPts = points.length;
     return {
       points,
       events,
@@ -518,9 +546,9 @@
         cssMinAnalytical,
         accumIndex,
         halfLifeH: Math.LN2 / kePerH,
-        timeInWindowPct: (inWindowCount / totalPts) * 100,
-        toxicPct: (toxicCount / totalPts) * 100,
-        subTherapeuticPct: (subTherapeuticCount / totalPts) * 100
+        timeInWindowPct: (exposureHours.window / exposureDenom) * 100,
+        toxicPct: (exposureHours.toxic / exposureDenom) * 100,
+        subTherapeuticPct: (exposureHours.sub / exposureDenom) * 100
       }
     };
   }
@@ -686,6 +714,10 @@
         for (let i = 0; i < events.length; i++) {
           const ev = events[i];
           if (ev.timeH > t + 1e-9 && ev.timeH < next - 1e-9) next = ev.timeH;
+          if (route === "infusion") {
+            const endH = ev.timeH + tInf;
+            if (endH > t + 1e-9 && endH < next - 1e-9) next = endH;
+          }
         }
         rk4Step(t, next - t);
         t = next;

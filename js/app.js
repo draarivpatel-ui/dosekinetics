@@ -7,6 +7,15 @@
 })(typeof globalThis !== "undefined" ? globalThis : this, function (Engine, Svg, Populations, Report) {
   "use strict";
 
+  function clampTherapeuticWindow(state) {
+    const mecMgL = Number(state.mecMgL);
+    let mtcMgL = Number(state.mtcMgL);
+    if (Number.isFinite(mecMgL) && Number.isFinite(mtcMgL) && mtcMgL < mecMgL + 0.5) {
+      mtcMgL = Math.min(100, mecMgL + 0.5);
+    }
+    return { mecMgL, mtcMgL };
+  }
+
   function createController(doc) {
     const d = doc || (typeof document !== "undefined" ? document : null);
     if (!d) return null;
@@ -171,8 +180,14 @@
       onChange("interval-select", (v) => { state.intervalH = num(v, 12, 4, 48); });
       onChange("num-doses-input", (v) => { state.numDoses = Math.round(num(v, 8, 2, 20)); });
       onChange("loading-input", (v) => { state.loadingDoseMg = num(v, 0, 0, 6000); });
-      onChange("mec-input", (v) => { state.mecMgL = num(v, 1, 0.1, 50); });
-      onChange("mtc-input", (v) => { state.mtcMgL = num(v, 20, state.mecMgL + 0.5, 100); });
+      onChange("mec-input", (v) => {
+        state.mecMgL = num(v, 1, 0.1, 50);
+        Object.assign(state, clampTherapeuticWindow(state));
+      });
+      onChange("mtc-input", (v) => {
+        state.mtcMgL = num(v, 20, state.mecMgL + 0.5, 100);
+        Object.assign(state, clampTherapeuticWindow(state));
+      });
       onChange("sex-select", (v) => { state.sex = v; });
       onChange("age-input", (v) => { state.age = num(v, 40, 18, 100); });
       onChange("weight-input", (v) => { state.weightKg = num(v, 70, 35, 220); });
@@ -886,5 +901,5 @@
     });
   }
 
-  return { createController };
+  return { createController, clampTherapeuticWindow };
 });
