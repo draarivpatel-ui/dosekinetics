@@ -697,6 +697,11 @@
     }
 
     applyDiscreteEventsAt(0);
+    /* Events applied at t=0 land outside integrateTo, whose peak tracking
+       only samples after each substep: seed the trackers here so a bolus
+       Cmax of exactly dose/v1 is not under-reported by up to one substep. */
+    if (a1 / v1L > peakCentralConc) peakCentralConc = a1 / v1L;
+    if (a2 > peakPeripheralMg) peakPeripheralMg = a2;
     points.push({
       timeH: 0,
       centralConc: a1 / v1L,

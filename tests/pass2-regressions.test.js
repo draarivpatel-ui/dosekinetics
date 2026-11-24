@@ -172,6 +172,18 @@ test("Pass2 L7: coarse output grid cannot hide the true peak", () => {
   assert.ok(r.peakCentralConc > 4, `true oral peak should be >> the coarse grid max (${r.peakCentralConc})`);
 });
 
+test("Pass2 L7b: t=0 IV bolus peak is dose/v1, not the first substep", () => {
+  // Events applied at t=0 ran outside the integration loop, so the tracker
+  // used to miss the true post-bolus instant and under-report Cmax.
+  for (const dtH of [0.05, 0.5]) {
+    const r = Engine.simulate2Compartment({ ...TWO, route: "bolus",
+      events: [{ timeH: 0, doseMg: 500 }], horizonH: 4, dtH });
+    const gridMax = Math.max(...r.points.map((p) => p.centralConc));
+    assert.equal(r.peakCentralConc, 500 / TWO.v1L, `dtH=${dtH} peak must equal dose/v1`);
+    assert.ok(r.peakCentralConc >= gridMax, "peak must cover the t=0 sample");
+  }
+});
+
 /* ---- L8: crClRef must be a real value ---- */
 
 test("Pass2 L8: crClRefMlMin 0 or NaN is rejected, not silently 100", () => {
