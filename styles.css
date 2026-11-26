@@ -1,4 +1,5 @@
 :root {
+  color-scheme: dark;
   --bg: #080d14;
   --surface: #0f1722;
   --surface-2: #162130;
@@ -136,10 +137,11 @@ html, body {
 
 .layout-split {
   display: grid;
-  grid-template-columns: 340px 1fr;
+  grid-template-columns: 340px minmax(0, 1fr);
   gap: 1.25rem;
   align-items: start;
 }
+.layout-split > section { min-width: 0; }
 
 .card {
   background: var(--surface);
@@ -407,13 +409,52 @@ textarea {
 .sw-catchup { background: #94a3b8; }
 
 @media (max-width: 900px) {
-  .hero, .layout-split { grid-template-columns: 1fr; }
-  .perturb-grid { grid-template-columns: 1fr; }
+  .hero, .layout-split { grid-template-columns: minmax(0, 1fr); }
+  .perturb-grid { grid-template-columns: minmax(0, 1fr); }
+  .layout-split > section, .controls-col { min-width: 0; }
+}
+@media (max-width: 560px) {
+  .site-header { flex-wrap: wrap; gap: 0.55rem; padding: 0.75rem 1rem; }
+  .brand { flex: 1 1 100%; }
+  .brand-sub { font-size: 0.76rem; }
+  .btn-row.mt-0 { width: 100%; gap: 0.45rem; }
+  .badge { font-size: 0.72rem; padding: 0.25rem 0.55rem; }
+  .kpi-value { font-size: 1.18rem; }
 }
 @media print {
-  .site-header, .tabs, .controls-col { display: none; }
+  @page { margin: 12mm; }
+  .site-header, .tabs, .controls-col, .btn-row, .field, .perturb-grid, .chip-row,
+  select, textarea, input { display: none; }
   body { background: #fff; color: #000; }
-  .card { border-color: #ccc; background: #fff; }
+  main.container { max-width: none; padding: 0; }
+  .hero { display: block; padding: 0 0 6mm; border-color: #bbb; background: #fff; }
+  .hero h1 { font-size: 17pt; }
+  .hero h1 span { color: #0f766e; }
+  .hero p, .disclaimer-bar, .kpi-label, .kpi-sub, .panel-note, th, .field label { color: #333; }
+  .disclaimer-bar { background: #fff; border-left: 3px solid #8a8a8a; color: #222; }
+  .card, .kpi-card, .formula-item, .pop-chip { background: #fff; border-color: #bbb; color: #000; }
+  .card h2, .kpi-value, .formula-item code { color: #000; }
+  .card h2 .legend-note { color: #333; }
+  .chart-svg { background: #fff; border-color: #bbb; }
+  .chart-svg text { fill: #222 !important; }
+  .chart-svg .chart-grid line { stroke: #d7d7d7 !important; }
+  .pill-ok, .pill-warn { background: #f0f0f0; border: 1px solid #999; color: #000; }
+  .comparator-swatch { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+  .selftest-list li, .verify-result, .tdm-result { background: #fff; border-color: #ccc; color: #000; }
+  .selftest-mark.pass { color: #0f766e; }
+  .selftest-mark.fail { color: #9a3412; }
+  .table-wrap { overflow: visible; }
+  table { font-size: 8pt; }
+  th, td { padding: 1mm 1.5mm 1mm 0; }
+  main::before {
+    content: "DoseKinetics | educational pharmacokinetic simulation, not medical advice";
+    display: block;
+    font: 600 9pt/1.4 system-ui, sans-serif;
+    color: #444;
+    border-bottom: 1px solid #999;
+    padding-bottom: 2mm;
+    margin-bottom: 4mm;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

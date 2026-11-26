@@ -577,9 +577,16 @@
         dtH: 0.05
       });
 
+      // The route selector can override the fixture route (for example an IV
+      // infusion chosen for a mostly oral profile). Pass the live route
+      // parameters so the optimizer never sees a stale 0-hour infusion or a
+      // missing oral absorption constant.
       const optimizer = Engine.solveOptimalRegimens(
         Object.assign({}, drug, {
           route: state.route,
+          infusionDurationH: state.infusionDurationH,
+          kaPerH: state.kaPerH,
+          bioavailabilityF: state.bioavailabilityF,
           mecMgL: state.mecMgL,
           mtcMgL: state.mtcMgL
         }),
@@ -640,6 +647,17 @@
       setText("kpi-tiw-sub", `Toxic ${s.toxicPct.toFixed(1)}% | Sub-MEC ${s.subTherapeuticPct.toFixed(1)}%`);
 
       setText("drug-note", drug.note);
+
+      // A typed MTC below MEC is silently raised to keep the window valid.
+      // Reflect that clamp in the field once the user is done typing so the
+      // number on screen always matches the window the engine used.
+      const mtcField = $("mtc-input");
+      if (mtcField) {
+        mtcField.min = String(state.mecMgL + 0.5);
+        if (d.activeElement !== mtcField && mtcField.value !== String(state.mtcMgL)) {
+          mtcField.value = String(state.mtcMgL);
+        }
+      }
 
       if (Svg) {
         Svg.render1CompChart($("chart-1comp"), {
