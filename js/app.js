@@ -353,7 +353,7 @@
           const lines = [
             `Signed report digest sha256 ${intact.expectedSha ? intact.expectedSha.slice(0, 24) : "-"}... intact verify: ${intact.valid ? "PASS" : "FAIL"}`,
             `Edited doseMg by +999 mg, re-verified: ${tampered.valid ? "MISSED (bad)" : "TAMPER DETECTED"}`,
-            `Tamper demo ${!tampered.valid && intact.valid ? "passed" : "failed"}: any byte-level change flips the digest.`
+            `Tamper demo ${!tampered.valid && intact.valid ? "passed" : "failed"}: payload value changes flip the digest.`
           ];
           showVerifyResult({ valid: !tampered.valid && intact.valid, reason: lines.join("\n") });
         });

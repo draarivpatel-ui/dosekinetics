@@ -410,6 +410,16 @@
     };
     if (route === "oral") assertPositive(params.kaPerH, "kaPerH");
 
+    function concentrationAtH(t) {
+      let total = 0;
+      for (let e = 0; e < events.length; e++) {
+        if (t >= events[e].timeH) {
+          total += singleDoseConc1Comp(t - events[e].timeH, events[e].doseMg, route, params);
+        }
+      }
+      return total;
+    }
+
     let peakC = 0;
     let peakTimeH = 0;
     let aucTotal = 0;
@@ -418,12 +428,7 @@
       // The grid always lands exactly on the horizon, even when horizon/dt is not an integer.
       const t = Math.min(Number((s * dtH).toPrecision(12)), totalHorizonH);
       if (points.length && t <= points[points.length - 1].timeH) break;
-      let c = 0;
-      for (let e = 0; e < events.length; e++) {
-        if (t >= events[e].timeH) {
-          c += singleDoseConc1Comp(t - events[e].timeH, events[e].doseMg, route, params);
-        }
-      }
+      let c = concentrationAtH(t);
       if (c > peakC) {
         peakC = c;
         peakTimeH = t;
@@ -434,6 +439,22 @@
         aucTotal += 0.5 * (prev.conc + c) * segH;
       }
       points.push({ timeH: t, conc: c });
+    }
+
+    // Bolus doses jump at their event instant and infusion maxima occur exactly at
+    // infusion stop. When those instants fall between output grid nodes, evaluate
+    // them directly instead of letting the coarse display grid lower the reported peak.
+    for (let ei = 0; ei < events.length; ei++) {
+      const ev = events[ei];
+      const criticalTimes = route === "infusion" ? [ev.timeH, ev.timeH + tInf] : [ev.timeH];
+      for (const tcrit of criticalTimes) {
+        if (!(tcrit >= 0) || tcrit > totalHorizonH + 1e-9) continue;
+        const exactC = concentrationAtH(tcrit);
+        if (exactC > peakC) {
+          peakC = exactC;
+          peakTimeH = tcrit;
+        }
+      }
     }
 
     // Time in each exposure class is a duration integral over the piecewise-linear
@@ -514,6 +535,25 @@
           lastIntervalAuc += 0.5 * (c0 + c1) * (hi - lo);
         }
       }
+    }
+    const intervalCriticalTimes = [lastIntervalStart, lastIntervalEnd];
+    for (let ei = 0; ei < events.length; ei++) {
+      const ev = events[ei];
+      if (ev.timeH >= lastIntervalStart - 1e-9 && ev.timeH <= lastIntervalEnd + 1e-9) {
+        intervalCriticalTimes.push(ev.timeH);
+      }
+      if (route === "infusion") {
+        const endH = ev.timeH + tInf;
+        if (endH >= lastIntervalStart - 1e-9 && endH <= lastIntervalEnd + 1e-9) {
+          intervalCriticalTimes.push(endH);
+        }
+      }
+    }
+    for (const tcrit of intervalCriticalTimes) {
+      if (!(tcrit >= 0) || tcrit > totalHorizonH + 1e-9) continue;
+      const exactC = concentrationAtH(tcrit);
+      if (exactC > lastIntervalPeak) lastIntervalPeak = exactC;
+      if (exactC < lastIntervalTrough) lastIntervalTrough = exactC;
     }
     if (!Number.isFinite(lastIntervalTrough)) lastIntervalTrough = 0;
 
@@ -964,7 +1004,7 @@
 
   /**
    * Serialize a report payload: canonical bytes plus a SHA-256 digest field, so a downloaded
-   * JSON report proves byte-level integrity when re-opened or attached to a lab notebook.
+   * JSON report proves payload integrity when re-opened or attached to a lab notebook.
    */
   function exportReportJson(payload) {
     const body = Object.create(null);

@@ -156,7 +156,7 @@
 
   /**
    * Signed JSON export: canonical bytes hashed with FIPS 180-4 SHA-256 and the digest
-   * embedded beside the payload, so the file is tamper-evident when re-opened.
+   * embedded beside the payload, so the payload content is tamper-evident when re-opened.
    */
   function exportSignedReport(payload) {
     const stamped = Object.assign({ schema: REPORT_SCHEMA }, payload);
@@ -165,8 +165,9 @@
 
   /**
    * Re-computes the canonical SHA-256 over a report object (or its JSON text) and
-   * compares it with the embedded integrity digest. Any byte-level change to the
-   * payload, including key order, is caught; a missing or malformed digest fails.
+   * compares it with the embedded integrity digest. Any change to the semantic JSON
+   * payload is caught; key order and whitespace are canonicalized away by design.
+   * A missing or malformed digest fails.
    */
   function verifyReportIntegrity(reportOrJson) {
     let report = reportOrJson;
@@ -311,6 +312,7 @@
     sex: ["male", "female"],
     perturbType: ["none", "miss", "double", "delay"]
   };
+  const HASH_POPULATION_IDS = new Set(["standard", "pediatric", "renal", "hepatic", "missed", "catchup"]);
 
   function encodeScenarioHash(state, drugId) {
     const s = state || {};
@@ -359,10 +361,19 @@
     for (const [k, allowed] of Object.entries(HASH_ENUMS)) {
       if (allowed.includes(compact[k])) out[k] = compact[k];
     }
+
+    // The therapeutic window is relational, not two independent numeric fields.
+    // Validate it against the referenced fixture (or the default first fixture)
+    // so a hostile partial bookmark cannot boot the app into an inverted window.
+    const windowDrug = Engine.PRESET_DRUGS.find((x) => x.id === out.drugId) || Engine.PRESET_DRUGS[0];
+    const effectiveMec = out.mecMgL === undefined ? windowDrug.mecMgL : out.mecMgL;
+    const effectiveMtc = out.mtcMgL === undefined ? windowDrug.mtcMgL : out.mtcMgL;
+    if (!(effectiveMtc >= effectiveMec + 0.5)) return null;
+
     if (compact.populations && typeof compact.populations === "object" && !Array.isArray(compact.populations)) {
       const pops = {};
       for (const [k, v] of Object.entries(compact.populations)) {
-        if (/^[a-z]{2,12}$/.test(k)) pops[k] = !!v;
+        if (HASH_POPULATION_IDS.has(k)) pops[k] = !!v;
       }
       if (Object.keys(pops).length) out.populations = pops;
     }
