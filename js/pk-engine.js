@@ -967,7 +967,10 @@
    * JSON report proves byte-level integrity when re-opened or attached to a lab notebook.
    */
   function exportReportJson(payload) {
-    const body = Object.assign({}, payload);
+    const body = Object.create(null);
+    for (const key of Object.keys(payload || {})) {
+      Object.defineProperty(body, key, { value: payload[key], enumerable: true, configurable: true, writable: true });
+    }
     const canonical = canonicalJson(body);
     body.integrity = { algorithm: "SHA-256", canonicalJsonSha256: sha256Hex(canonical) };
     return { json: JSON.stringify(body, null, 2), canonical, sha256: body.integrity.canonicalJsonSha256 };

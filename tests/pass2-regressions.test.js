@@ -209,6 +209,9 @@ test("Pass2 L10: a __proto__ key survives canonicalization as data", () => {
   const out = Engine.canonicalJson(src);
   assert.ok(out.includes('"__proto__"'), `lost key: ${out}`);
   assert.equal(JSON.parse(out).__proto__.x, 2);
+  const signed = Engine.exportReportJson(src);
+  assert.ok(signed.canonical.includes('"__proto__"'), `export lost key: ${signed.canonical}`);
+  assert.equal({}.x, undefined);
 });
 
 /* ---- L4/M4 side effect: sorted custom events are normalized ---- */

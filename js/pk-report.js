@@ -28,7 +28,7 @@
     const s = String(value === null || value === undefined ? "" : value);
     if (s === "") return "";
     let out = s.replace(/"/g, '""');
-    if (/^[=+\-@\t ]/.test(out)) out = "'" + out;
+    if (typeof value !== "number" && (/^[\s\p{Cf}\p{Cc}]*[=+\-@\t\r]/u.test(s.normalize("NFKC")) || /^[\s\p{Cf}\p{Cc}]/u.test(s))) out = "'" + out;
     if (/[\r\n"]/.test(s) || s.includes(",") || out !== s) out = `"${out}"`;
     return out;
   }
@@ -184,8 +184,11 @@
     if (!integrity || integrity.algorithm !== "SHA-256" || typeof integrity.canonicalJsonSha256 !== "string") {
       return { valid: false, reason: "report carries no SHA-256 integrity digest", expectedSha: null, actualSha: null };
     }
-    const body = Object.assign({}, report);
-    delete body.integrity;
+    const body = Object.create(null);
+    for (const key of Object.keys(report)) {
+      if (key === "integrity") continue;
+      Object.defineProperty(body, key, { value: report[key], enumerable: true, configurable: true, writable: true });
+    }
     const canonical = Engine.canonicalJson(body);
     const actual = Engine.sha256Hex(canonical);
     const expected = integrity.canonicalJsonSha256;

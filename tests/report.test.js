@@ -47,6 +47,10 @@ test("csvTextCell guards every spreadsheet formula leader", () => {
 test("csvTextCell passes plain labels through untouched", () => {
   assert.equal(Rep.csvTextCell("Standard Adult"), "Standard Adult");
   assert.equal(Rep.csvTextCell("Renal Impairment"), "Renal Impairment");
+  assert.equal(Rep.csvTextCell(-12.5), "-12.5");
+  assert.equal(Rep.csvTextCell("\u200B=SUM(1,2)"), '"\'\u200B=SUM(1,2)"');
+  assert.equal(Rep.csvTextCell("\u00A0+SUM(1,2)"), '"\'\u00A0+SUM(1,2)"');
+  assert.equal(Rep.csvTextCell(" \uFEFF@cmd"), '"\' \uFEFF@cmd"');
 });
 
 test("csvTextCell quotes commas, quotes, and newlines per RFC 4180", () => {
@@ -155,6 +159,9 @@ test("verifyReportIntegrity passes an intact signed report", () => {
   const res = Rep.verifyReportIntegrity(signed.json);
   assert.equal(res.valid, true);
   assert.ok(/matches/i.test(res.reason));
+  const poisoned = signed.json.replace("{", '{"__proto__":{"polluted":true},');
+  assert.equal(Object.hasOwn(JSON.parse(poisoned), "__proto__"), true);
+  assert.equal(Rep.verifyReportIntegrity(poisoned).valid, false);
 });
 
 test("verifyReportIntegrity accepts a parsed report object too", () => {
