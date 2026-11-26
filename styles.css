@@ -4,6 +4,7 @@
   --surface: #0f1722;
   --surface-2: #162130;
   --border: #233246;
+  --control-border: #557493;
   --text: #e6edf5;
   --muted: #8ea1b8;
   --teal: #2dd4bf;
@@ -116,7 +117,7 @@ html, body {
 }
 .tab {
   appearance: none;
-  border: 1px solid var(--border);
+  border: 1px solid var(--control-border);
   background: var(--surface);
   color: var(--muted);
   padding: 0.55rem 0.95rem;
@@ -172,17 +173,18 @@ html, body {
   width: 100%;
   padding: 0.45rem 0.6rem;
   border-radius: 7px;
-  border: 1px solid var(--border);
+  border: 1px solid var(--control-border);
   background: var(--surface-2);
   color: var(--text);
   font-family: var(--mono);
   font-size: 0.86rem;
-  min-height: 40px;
+  min-height: 44px;
 }
 .btn-row { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 0.75rem; }
 .btn {
   appearance: none;
-  border: 1px solid var(--border);
+  min-height: 44px;
+  border: 1px solid var(--control-border);
   background: var(--surface-2);
   color: var(--text);
   padding: 0.5rem 0.85rem;
@@ -194,7 +196,7 @@ html, body {
 .btn-primary {
   background: #0d9488;
   border-color: var(--teal);
-  color: #042f2e;
+  color: #001716;
 }
 .btn:hover { border-color: var(--sky); }
 
@@ -386,7 +388,7 @@ textarea {
   width: 100%;
   padding: 0.45rem 0.6rem;
   border-radius: 7px;
-  border: 1px solid var(--border);
+  border: 1px solid var(--control-border);
   background: var(--surface-2);
   color: var(--text);
   font-family: var(--mono);
@@ -422,15 +424,16 @@ textarea {
   .kpi-value { font-size: 1.18rem; }
 }
 @media print {
-  @page { margin: 12mm; }
+  @page { margin: 12mm; background: #fff; }
   .site-header, .tabs, .controls-col, .btn-row, .field, .perturb-grid, .chip-row,
   select, textarea, input { display: none; }
-  body { background: #fff; color: #000; }
+  :root { color-scheme: light; }
+  html, body { background: #fff !important; color: #000; }
   main.container { max-width: none; padding: 0; }
   .hero { display: block; padding: 0 0 6mm; border-color: #bbb; background: #fff; }
   .hero h1 { font-size: 17pt; }
   .hero h1 span { color: #0f766e; }
-  .hero p, .disclaimer-bar, .kpi-label, .kpi-sub, .panel-note, th, .field label { color: #333; }
+  .hero p, .disclaimer-bar, .kpi-label, .kpi-sub, .panel-note, th, .field label, .selftest-detail, #drug-note, #perturb-summary, .pop-chip, .selftest-count { color: #333; }
   .disclaimer-bar { background: #fff; border-left: 3px solid #8a8a8a; color: #222; }
   .card, .kpi-card, .formula-item, .pop-chip { background: #fff; border-color: #bbb; color: #000; }
   .card h2, .kpi-value, .formula-item code { color: #000; }
@@ -444,6 +447,7 @@ textarea {
   .selftest-mark.pass { color: #0f766e; }
   .selftest-mark.fail { color: #9a3412; }
   .table-wrap { overflow: visible; }
+  .card, .kpi-card, .formula-item, .selftest-list li, tr { break-inside: avoid; }
   table { font-size: 8pt; }
   th, td { padding: 1mm 1.5mm 1mm 0; }
   main::before {

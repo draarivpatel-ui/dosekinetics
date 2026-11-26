@@ -46,8 +46,13 @@ test("L515: touch targets and reduced motion are real CSS rules", () => {
   const tab = css.match(/\.tab\s*\{([\s\S]*?)\n\}/);
   const field = css.match(/\.field input\[type="number"\],\s*\n\.field select\s*\{([\s\S]*?)\n\}/);
   assert.ok(tab && /min-height:\s*44px/.test(tab[1]), "tab min-height missing");
-  assert.ok(field && /min-height:\s*40px/.test(field[1]), "field min-height missing");
+  assert.ok(field && /min-height:\s*44px/.test(field[1]), "field min-height missing");
   assert.match(css, /@media\s*\(prefers-reduced-motion:\s*reduce\)/);
+  assert.match(css, /--control-border:\s*#557493/);
+  assert.match(css, /\.btn-primary\s*\{[\s\S]*?color:\s*#001716;/);
+  const print = css.slice(css.indexOf('@media print'));
+  assert.match(print, /html, body\s*\{[^}]*background:\s*#fff !important/);
+  assert.match(print, /\.card, \.kpi-card, \.formula-item, \.selftest-list li, tr\s*\{[^}]*break-inside:\s*avoid/);
 });
 
 test("L515: therapeutic-window edge cases reject an impossible custom band", () => {
