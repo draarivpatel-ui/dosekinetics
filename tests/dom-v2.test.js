@@ -134,7 +134,7 @@ function loadController(doc, opts = {}) {
   const FakeURL = { createObjectURL: () => "blob:mock", revokeObjectURL: () => {} };
   const win = {
     location: {
-      origin: "https://aariv.me",
+      origin: "https://aariv.xyz",
       pathname: "/dosekinetics/",
       search: "",
       hash: opts.hash || ""
