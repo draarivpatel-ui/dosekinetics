@@ -21,7 +21,7 @@ The Reports & Verify panel exports a canonical-JSON report signed with a pure-Ja
 ## Testing
 
 ```bash
-node --test tests/
+npm test
 ```
 
-The suite has 380 tests and passes with `node --test tests/` (zero dependencies). A separate zero-dependency CDP audit (`Hark-Hackathons/dosekinetics-audit.mjs`) verifies 62 checks in real headless Chromium at 1440x900 and 390x844: no console errors, no uncaught exceptions, no external requests, no horizontal overflow.
+The suite has 381 tests and passes with `npm test` (zero dependencies). The script enumerates each test file explicitly so the result is stable on Node 22, 24 and 26. A separate zero-dependency CDP audit (`Hark-Hackathons/dosekinetics-audit.mjs`) verifies 62 checks in real headless Chromium at 1440x900 and 390x844: no console errors, no uncaught exceptions, no external requests, no horizontal overflow.

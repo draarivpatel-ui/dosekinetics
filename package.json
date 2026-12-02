@@ -4,7 +4,7 @@
   "private": true,
   "description": "Offline multi-compartment pharmacokinetic simulator, Cockcroft-Gault renal dosing calculator, and therapeutic window regimen solver.",
   "scripts": {
-    "test": "node --test tests/"
+    "test": "node --test tests/dom-smoke.test.js tests/dom-v2.test.js tests/hardening.test.js tests/hardening2.test.js tests/l1365-regressions.test.js tests/l507-regressions.test.js tests/l515-regressions.test.js tests/pass2-regressions.test.js tests/pk-engine.test.js tests/populations.test.js tests/regimen-edge.test.js tests/report.test.js tests/shipped-security.test.js tests/tdm.test.js"
   },
   "author": "Aariv Patel",
   "license": "MIT"

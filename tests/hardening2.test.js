@@ -235,3 +235,17 @@ test("disclaimer text on every new public surface keeps the educational scope", 
   const rep = Rep.buildMarkdownReport({ drug: {}, regimen: {}, summary: {}, disclaimer: Rep.DISCLAIMER });
   assert.ok(/Not medical advice/i.test(rep));
 });
+
+test("npm test enumerates every test file explicitly for Node 22/24 portability", () => {
+  const pkg = JSON.parse(read("package.json"));
+  const script = pkg.scripts && pkg.scripts.test;
+  assert.equal(typeof script, "string");
+  assert.ok(!/node --test\s+tests\/?\s*$/.test(script), "bare tests/ directory is version-dependent");
+  const files = fs.readdirSync(path.join(rootDir, "tests"))
+    .filter((f) => f.endsWith(".test.js"))
+    .sort();
+  assert.ok(files.length >= 10, "test inventory unexpectedly small");
+  for (const f of files) {
+    assert.ok(script.includes(`tests/${f}`), `missing explicit test file ${f}`);
+  }
+});
