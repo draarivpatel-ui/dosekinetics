@@ -229,7 +229,7 @@ test("comparator summary narrates the renal vs standard half-life shift", () => 
   ctrl.init();
   const s = byId.get("comparator-summary").textContent;
   assert.ok(/Renal impairment stretches t1\/2/i.test(s), s);
-  assert.ok(/identical regimen/i.test(s));
+  assert.ok(/same adult absolute-dose regimen/i.test(s));
 });
 
 test("comparator swatches carry a deterministic scenario class, not inline style", () => {

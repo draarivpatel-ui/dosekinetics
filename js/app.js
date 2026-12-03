@@ -302,7 +302,7 @@
       if (reportBtn) {
         reportBtn.addEventListener("click", () => {
           const report = buildSignedReport();
-          triggerDownload("dosekinetics_signed_report.json", report.json, "application/json");
+          triggerDownload("dosekinetics_integrity_report.json", report.json, "application/json");
         });
       }
 
@@ -351,7 +351,7 @@
           else edited.summary = { peakConc: 9999 };
           const tampered = Report.verifyReportIntegrity(edited);
           const lines = [
-            `Signed report digest sha256 ${intact.expectedSha ? intact.expectedSha.slice(0, 24) : "-"}... intact verify: ${intact.valid ? "PASS" : "FAIL"}`,
+            `Integrity report digest sha256 ${intact.expectedSha ? intact.expectedSha.slice(0, 24) : "-"}... intact verify: ${intact.valid ? "PASS" : "FAIL"}`,
             `Edited doseMg by +999 mg, re-verified: ${tampered.valid ? "MISSED (bad)" : "TAMPER DETECTED"}`,
             `Tamper demo ${!tampered.valid && intact.valid ? "passed" : "failed"}: payload value changes flip the digest.`
           ];
@@ -815,7 +815,7 @@
         const renal = comparator.scenarios.find((x) => x.id === "renal");
         const std = comparator.scenarios.find((x) => x.id === "standard");
         if (renal && std) {
-          summary.textContent = `Renal impairment stretches t1/2 ${std.metrics.halfLifeH.toFixed(1)} h to ${renal.metrics.halfLifeH.toFixed(1)} h and lifts trough ${std.metrics.cmin.toFixed(1)} to ${renal.metrics.cmin.toFixed(1)} mg/L on the identical regimen.`;
+          summary.textContent = `Renal impairment stretches t1/2 ${std.metrics.halfLifeH.toFixed(1)} h to ${renal.metrics.halfLifeH.toFixed(1)} h and lifts trough ${std.metrics.cmin.toFixed(1)} to ${renal.metrics.cmin.toFixed(1)} mg/L on the same adult absolute-dose regimen.`;
         } else {
           summary.textContent = `${comparator.scenarios.length} population fixtures overlaid on one axis.`;
         }

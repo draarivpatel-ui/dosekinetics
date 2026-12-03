@@ -155,8 +155,8 @@
   }
 
   /**
-   * Signed JSON export: canonical bytes hashed with FIPS 180-4 SHA-256 and the digest
-   * embedded beside the payload, so the payload content is tamper-evident when re-opened.
+   * Integrity JSON export: canonical bytes hashed with FIPS 180-4 SHA-256 and the unkeyed
+   * digest embedded beside the payload, so the payload content is tamper-evident when re-opened.
    */
   function exportSignedReport(payload) {
     const stamped = Object.assign({ schema: REPORT_SCHEMA }, payload);
@@ -262,7 +262,7 @@
     lines.push("## Integrity");
     lines.push("");
     lines.push(`- Algorithm: SHA-256 over canonical JSON (key-sorted, byte-deterministic)`);
-    lines.push(`- Digest: ${digest || "unsigned"}`);
+    lines.push(`- Digest: ${digest || "missing"}`);
     lines.push(`- Replay: recompute canonical JSON of the payload without the integrity block and compare digests.`);
     lines.push("");
     return lines.join("\n");
@@ -481,7 +481,7 @@
       return `${bad.length} malformed hashes rejected`;
     });
 
-    check("report-sign", "Signed report verifies, tampered copy fails", () => {
+    check("report-sign", "SHA-256 integrity report verifies, tampered copy fails", () => {
       const payload = { schema: REPORT_SCHEMA, drug: { id: "fixture" }, summary: { peakConc: 12.5 } };
       const signed = exportSignedReport(payload);
       const intact = verifyReportIntegrity(signed.json);

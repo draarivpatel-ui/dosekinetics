@@ -33,7 +33,7 @@
     <section class="hero">
       <div>
         <h1>Explore <span>Therapeutic Windows</span> Without Blind Guessing</h1>
-        <p>Simulate multi-dose 1- and 2-compartment concentration curves, scale clearance via Cockcroft-Gault renal function, test missed or delayed doses, and solve practical regimens that stay inside [MEC, MTC].</p>
+        <p>Simulate multi-dose 1- and 2-compartment concentration curves, use Cockcroft-Gault creatinine clearance inside a renal/hepatic clearance-scaling model, test missed or delayed doses, and solve practical regimens that stay inside [MEC, MTC].</p>
         <div class="disclaimer-bar">
           <strong>Educational Scope Notice:</strong> All compound presets are illustrative literature-range fixtures. DoseKinetics runs offline in your browser for PK education and visualization, and is not clinical medical advice.
         </div>
@@ -255,7 +255,7 @@
                 <tbody id="comparator-body"></tbody>
               </table>
             </div>
-            <p id="comparator-summary" class="panel-note">Overlay the identical regimen across patient fixtures on one shared axis: Cmax, Cmin, AUC per interval, window occupancy, accumulation index, and half-life side by side.</p>
+            <p id="comparator-summary" class="panel-note">Overlay shared adult regimen inputs across patient fixtures on one shared axis: Cmax, Cmin, AUC per interval, window occupancy, accumulation index, and half-life side by side. The pediatric arm converts the adult dose to a mg/kg rate, while missed and catch-up arms alter dose events.</p>
           </div>
 
           <div class="card">
@@ -293,14 +293,14 @@
 
         <div id="panel-reports" class="panel" role="tabpanel" aria-labelledby="tab-reports">
           <div class="card">
-            <h2>Signed Simulation Report Export</h2>
+            <h2>SHA-256 Integrity Report Export</h2>
             <div class="btn-row">
-              <button id="btn-report-json" class="btn btn-primary" type="button">Signed JSON</button>
+              <button id="btn-report-json" class="btn btn-primary" type="button">Integrity JSON</button>
               <button id="btn-report-md" class="btn" type="button">Markdown Report</button>
               <button id="btn-report-csv" class="btn" type="button">Comparator CSV</button>
             </div>
             <div class="formula-item mt-09">Payload integrity digest<code id="report-sha">Export a report to compute its SHA-256</code></div>
-            <p class="panel-note">Every export embeds a FIPS 180-4 SHA-256 digest of the canonical JSON payload, so a saved report is payload tamper-evident and replayable offline.</p>
+            <p class="panel-note">Every export embeds a FIPS 180-4 SHA-256 digest of the canonical JSON payload, so a saved report is payload tamper-evident and replayable offline. The digest is unkeyed; anyone can edit the payload and recompute it, so verification proves consistency rather than signer identity.</p>
           </div>
 
           <div class="card">
@@ -318,7 +318,7 @@
           <div class="card">
             <h2>Report Integrity &amp; Tamper Check</h2>
             <div class="field">
-              <label for="verify-input">Signed report JSON</label>
+              <label for="verify-input">SHA-256 integrity report JSON</label>
               <textarea id="verify-input" rows="5" spellcheck="false" placeholder='{"schema":"dosekinetics-report/2", ...}'></textarea>
             </div>
             <div class="btn-row">
@@ -326,7 +326,7 @@
               <button id="btn-tamper-demo" class="btn" type="button">Run Tamper Demo</button>
             </div>
             <div id="verify-result" class="verify-result" aria-live="polite"></div>
-            <p class="panel-note">Paste a signed report JSON to re-verify its digest, or run the tamper demo which signs, edits, and re-checks a report in-page.</p>
+            <p class="panel-note">Paste a SHA-256 integrity report JSON to re-verify its digest, or run the tamper demo which exports, edits, and re-checks a report in-page. No private key or signer identity is verified.</p>
           </div>
 
           <div class="card">

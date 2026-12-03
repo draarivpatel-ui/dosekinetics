@@ -249,3 +249,55 @@ test("npm test enumerates every test file explicitly for Node 22/24 portability"
     assert.ok(script.includes(`tests/${f}`), `missing explicit test file ${f}`);
   }
 });
+
+test("public report copy never presents the unkeyed digest as a signature", () => {
+  const readme = read("README.md");
+  const html = read("index.html");
+  const app = read("js/app.js");
+  const report = read("js/pk-report.js");
+  for (const text of [readme, html, app]) {
+    assert.doesNotMatch(text, /Signed Simulation Report Export|>Signed JSON<|Signed report JSON|Paste a signed report|signs, edits|Signed report digest|dosekinetics_signed_report\.json/i);
+  }
+  assert.doesNotMatch(readme, /report signed with/i);
+  assert.match(readme, /unkeyed/i);
+  assert.match(readme, /anyone can edit the payload and recompute it/i);
+  assert.match(readme, /not signer identity/i);
+  assert.match(html, /SHA-256 Integrity Report Export/);
+  assert.match(html, /No private key or signer identity is verified/);
+  assert.match(app, /dosekinetics_integrity_report\.json/);
+  assert.match(app, /Integrity report digest sha256/);
+  assert.doesNotMatch(report, /Digest: .*unsigned/);
+});
+
+test("renal scaling documentation separates creatinine clearance from drug clearance", () => {
+  const readme = read("README.md");
+  const html = read("index.html");
+  assert.match(readme, /estimated creatinine clearance/i);
+  assert.match(readme, /renal fraction/i);
+  assert.match(readme, /hepatic multiplier/i);
+  assert.doesNotMatch(readme, /clears the body via the Cockcroft-Gault/i);
+  assert.match(html, /Cockcroft-Gault creatinine clearance inside a renal\/hepatic clearance-scaling model/i);
+  assert.match(html, /Renal-Adjusted Clearance/);
+});
+
+test("population comparator copy does not claim identical absolute dosing", () => {
+  const readme = read("README.md");
+  const html = read("index.html");
+  const app = read("js/app.js");
+  for (const text of [readme, html, app]) {
+    assert.doesNotMatch(text, /identical regimen/i);
+  }
+  assert.match(readme, /pediatric arm converts the adult dose to a mg\/kg rate/i);
+  assert.match(html, /pediatric arm converts the adult dose to a mg\/kg rate/i);
+  assert.match(app, /same adult absolute-dose regimen/i);
+});
+
+test("first-run instructions and external browser audit scope are explicit", () => {
+  const readme = read("README.md");
+  assert.match(readme, /## First run/);
+  assert.match(readme, /python3 -m http\.server 8000/);
+  assert.match(readme, /historical external Chromium audit/i);
+  assert.match(readme, /standalone clone cannot reproduce/i);
+  assert.match(readme, /not fresh browser acceptance evidence/i);
+  assert.doesNotMatch(readme, /verifies 62 checks in real headless Chromium at 1440x900/i);
+});

@@ -252,9 +252,10 @@ test("buildMarkdownReport omits comparator and TDM tables when absent", () => {
   assert.ok(!/TDM Dose Adjustment/.test(md));
 });
 
-test("buildMarkdownReport marks unsigned payloads as unsigned", () => {
+test("buildMarkdownReport marks payloads with no integrity digest as missing", () => {
   const md = Rep.buildMarkdownReport({ drug: {}, regimen: {}, summary: {} });
-  assert.ok(/unsigned/.test(md));
+  assert.ok(/Digest: missing/.test(md));
+  assert.ok(!/unsigned/i.test(md));
 });
 
 /* ------------------------------------------------------------------ */
