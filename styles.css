@@ -94,6 +94,64 @@ html, body {
   color: #fde68a;
 }
 
+.judge-framing {
+  margin: 0 0 0.7rem;
+  color: var(--text);
+  font-size: 0.95rem;
+  font-weight: 650;
+}
+.judge-strip { margin-bottom: 0.7rem; }
+.judge-proof {
+  display: grid;
+  gap: 0.55rem;
+  margin: 0 0 0.8rem;
+  padding: 0.7rem;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface-2);
+}
+.judge-proof-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.7rem;
+}
+.judge-status {
+  font-family: var(--mono);
+  color: var(--amber);
+  font-size: 0.78rem;
+}
+.judge-status.pass { color: var(--teal); }
+.judge-status.warn { color: var(--amber); }
+.judge-proof-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.5rem;
+}
+.judge-metric {
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface);
+  padding: 0.55rem;
+}
+.judge-metric span {
+  display: block;
+  color: var(--muted);
+  font-size: 0.72rem;
+}
+.judge-metric strong {
+  display: block;
+  color: var(--text);
+  font-family: var(--mono);
+  font-size: 0.78rem;
+  margin-top: 0.2rem;
+}
+.judge-detail {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.78rem;
+}
+
 .readout-grid {
   display: grid;
   grid-template-columns: repeat(2, 1fr);
@@ -412,7 +470,7 @@ textarea {
 
 @media (max-width: 900px) {
   .hero, .layout-split { grid-template-columns: minmax(0, 1fr); }
-  .perturb-grid { grid-template-columns: minmax(0, 1fr); }
+  .perturb-grid, .judge-proof-grid { grid-template-columns: minmax(0, 1fr); }
   .layout-split > section, .controls-col { min-width: 0; }
 }
 @media (max-width: 560px) {

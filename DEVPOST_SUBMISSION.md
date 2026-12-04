@@ -11,7 +11,7 @@ DoseKinetics is an offline pharmacokinetic studio that makes therapeutic windows
 
 ## 60 second judge demo script
 
-1. Open the live demo. Point out the **Offline Deterministic Engine** and **Educational Simulation Only** badges, plus the educational scope notice under the hero. The four KPI cards show Cockcroft-Gault CrCl, patient half-life, steady peak and trough, and time in therapeutic window.
+1. Open the live demo. Point out the **Offline Deterministic Engine** and **Educational Simulation Only** badges, plus the educational scope notice under the hero. Click **Run 30s Judge Demo** above the fold: it loads the narrow-window oral fixture, solves a window-aware regimen, computes steady-state peak and trough, replays a missed dose, and fills the live proof verdict card with recovery evidence and the non-clinical educational boundary. The four KPI cards show Cockcroft-Gault CrCl, patient half-life, steady peak and trough, and time in therapeutic window.
 2. In **Drug Fixture & Regimen**, open **Illustrative Drug Profile** and choose a fixture such as **Methylxanthine Profile (Narrow Window)**. Adjust **Maintenance Dose (mg)**, **Dosing Interval (tau)**, **MEC Effective Floor**, or **MTC Toxic Ceiling**. The plasma chart and KPI readouts update without a network request.
 3. On **01 Regimen & Curves**, change **Perturbation Event** to **Missed Dose**, **Doubled Dose**, or **Delayed Dose**, then change **Target Dose #** or **Delay Offset (hours)**. The pink dashed comparison curve and perturbation summary show the consequence. Click **Solve Loading Dose** to compute a first dose from the current regimen.
 4. Open **02 Two-Compartment** and show the central and peripheral mass chart plus alpha, beta, steady-state volume, and RK4 mass conservation. Open **03 Renal & Equations**, change age, weight, height, sex, or serum creatinine in **Patient Covariates**, and walk through ideal and dosing weight, Cockcroft-Gault CrCl, renal-adjusted clearance, elimination constant, and half-life.
@@ -46,6 +46,7 @@ The main trust challenge was making exports tamper-evident without overstating t
 ## Accomplishments
 
 - A complete offline multi-compartment simulator with regimen, renal, optimizer, population, TDM, reporting, bookmarking, and self-test workflows.
+- A 1-click **Run 30s Judge Demo** above the fold that drives the real engine through preset loading, regimen solving, steady-state proof, missed-dose recovery, and educational-boundary copy rather than a scripted static overlay.
 - Five clearly labeled illustrative fixtures rather than clinical drug recommendations.
 - Deterministic missed, doubled, and delayed dose comparisons on the same chart as the nominal regimen.
 - Explicit renal and hepatic clearance scaling rather than a misleading direct substitution.

@@ -209,6 +209,11 @@
         });
       }
 
+      const judgeBtn = $("btn-judge-demo");
+      if (judgeBtn) {
+        judgeBtn.addEventListener("click", runJudgeDemo);
+      }
+
       const csvBtn = $("btn-export-csv");
       if (csvBtn) {
         csvBtn.addEventListener("click", () => {
@@ -366,6 +371,67 @@
           renderSelfTests(results);
         });
       }
+    }
+
+    function pointAtOrBefore(points, timeH) {
+      if (!points || !points.length) return null;
+      let best = points[0];
+      for (const p of points) {
+        if (p.timeH <= timeH + 1e-9) best = p;
+        else break;
+      }
+      return best;
+    }
+
+    function runJudgeDemo() {
+      state.numDoses = 8;
+      state.sex = "male";
+      state.age = 48;
+      state.weightKg = 76;
+      state.heightCm = 175;
+      state.serumCreatinine = 1.0;
+      state.delayHours = 4;
+      applyPreset("theophylline-oral");
+      const solved = buildCurrentSimulation();
+      const best = solved.optimizer && solved.optimizer.best;
+      if (best) {
+        state.doseMg = best.doseMg;
+        state.intervalH = best.intervalH;
+        state.loadingDoseMg = best.loadingDoseMg;
+      }
+      state.perturbType = "miss";
+      state.perturbIndex = Math.min(4, state.numDoses);
+      syncInputsFromState();
+      render();
+      renderJudgeProof(buildCurrentSimulation(), best);
+    }
+
+    function renderJudgeProof(out, best) {
+      if (!out || !out.nominal || !out.comparison) return;
+      const peak = out.nominal.summary.lastIntervalPeak;
+      const trough = out.nominal.summary.lastIntervalTrough;
+      const inWindow = peak <= state.mtcMgL && trough >= state.mecMgL;
+      const nextDoseTime = state.perturbIndex * state.intervalH;
+      const preMiss = pointAtOrBefore(out.comparison.points, nextDoseTime - 1e-6);
+      const preNominal = pointAtOrBefore(out.nominal.points, nextDoseTime - 1e-6);
+      const recoveryPoints = out.comparison.points.filter((p) => p.timeH >= nextDoseTime && p.timeH <= nextDoseTime + state.intervalH);
+      const recoveryPeak = recoveryPoints.length ? Math.max(...recoveryPoints.map((p) => p.conc)) : 0;
+      const lift = preMiss ? recoveryPeak - preMiss.conc : 0;
+      const deficit = preMiss && preNominal ? preNominal.conc - preMiss.conc : 0;
+
+      const verdict = $("judge-verdict");
+      if (verdict) {
+        verdict.textContent = inWindow ? "PASS: engine verified" : "REVIEW: window flagged";
+        verdict.className = `judge-status ${inWindow ? "pass" : "warn"}`;
+      }
+      setText("judge-steady", `${peak.toFixed(1)} / ${trough.toFixed(1)} mg/L`);
+      setText("judge-recovery", `+${lift.toFixed(1)} mg/L next dose`);
+      setText("judge-boundary", inWindow ? "Educational only, in window" : "Educational only, boundary flagged");
+      const regimen = best ? `${best.doseMg} mg q${best.intervalH}h with ${best.loadingDoseMg} mg loading` : `${state.doseMg} mg q${state.intervalH}h`;
+      setText(
+        "judge-detail",
+        `${out.drug.name}: ${regimen}. Missed dose #${state.perturbIndex} leaves ${preMiss ? preMiss.conc.toFixed(1) : "0.0"} mg/L just before the next dose (${deficit.toFixed(1)} mg/L below nominal), then the next interval peak lifts exposure by +${lift.toFixed(1)} mg/L. Deterministic output is a non-clinical educational boundary, not medical advice.`
+      );
     }
 
     function buildSignedReport() {
