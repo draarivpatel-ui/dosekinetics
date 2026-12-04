@@ -160,6 +160,32 @@ function loadController(doc, opts = {}) {
   return { ctrl, captured, win };
 }
 
+test("judge demo verifies a reproducible proof after controls have changed", () => {
+  const { doc, byId } = buildDom();
+  const proofIds = ["judge-verdict", "judge-steady", "judge-recovery", "judge-boundary", "judge-detail"];
+  byId.set("btn-judge-demo", makeEl("button", "btn-judge-demo"));
+  for (const id of proofIds) byId.set(id, makeEl("div", id));
+  const { ctrl, captured } = loadController(doc);
+  ctrl.init();
+  byId.get("btn-judge-demo").click();
+
+  assert.equal(ctrl.state.drugId, "theophylline-oral");
+  assert.equal(ctrl.state.perturbType, "miss");
+  assert.equal(ctrl.state.perturbIndex, 4);
+  assert.equal(byId.get("judge-verdict").textContent, "PASS: engine verified");
+  assert.equal(byId.get("judge-steady").textContent, byId.get("kpi-css").textContent);
+  assert.match(byId.get("judge-recovery").textContent, /^\+[0-9.]+ mg\/L next dose$/);
+  assert.match(byId.get("judge-boundary").textContent, /Educational only/);
+  assert.match(byId.get("judge-detail").textContent, /not medical advice/);
+  const proof = proofIds.map((id) => byId.get(id).textContent);
+
+  Object.assign(ctrl.state, { age: 99, numDoses: 20, serumCreatinine: 8, doseMg: 4000, perturbType: "double" });
+  ctrl.render();
+  byId.get("btn-judge-demo").click();
+  assert.deepEqual(proofIds.map((id) => byId.get(id).textContent), proof);
+  assert.equal(captured.downloads.length, 0);
+});
+
 const delay = (ms) => new Promise((r) => setTimeout(r, ms));
 const fire = async (el, type, after) => { if (after) after(); el.dispatchEvent({ type }); await delay(100); };
 const paths = (svg) => svg.children.filter((c) => c.tagName === "PATH");

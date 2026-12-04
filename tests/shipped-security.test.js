@@ -48,6 +48,41 @@ test("CSP allows the inline SVG data: favicon only", () => {
   assert.ok(/img-src 'self' data:/.test(csp));
 });
 
+test("favicon is an embedded SVG rather than a missing network resource", () => {
+  const icon = /<link\b[^>]*\brel="icon"[^>]*>/.exec(html);
+  assert.ok(icon, "favicon link is missing");
+  const href = /\bhref="([^"]+)"/.exec(icon[0])[1];
+  assert.match(href, /^data:image\/svg\+xml,/);
+  const svg = decodeURIComponent(href.slice(href.indexOf(",") + 1));
+  assert.match(svg, /<svg\b[^>]*xmlns='http:\/\/www\.w3\.org\/2000\/svg'/);
+  assert.match(svg, /<\/svg>$/);
+});
+
+test("meta CSP omits the unsupported frame-ancestors directive", () => {
+  const meta = /<meta\s+http-equiv="Content-Security-Policy"[^>]+>/.exec(html)[0];
+  const csp = /content="([^"]+)"/.exec(meta)[1];
+  assert.doesNotMatch(csp, /\bframe-ancestors\b/i);
+});
+
+test("judge demo is a non-submit button with a polite proof live region", () => {
+  const button = /<button\b[^>]*\bid="btn-judge-demo"[^>]*>/.exec(html);
+  const proof = /<div\b[^>]*\bid="judge-proof"[^>]*>/.exec(html);
+  assert.ok(button, "judge demo button is missing");
+  assert.ok(proof, "judge proof card is missing");
+  assert.match(button[0], /\btype="button"/);
+  assert.match(proof[0], /\baria-live="polite"/);
+});
+
+test("self-test grid can shrink below 300px inside narrow report cards", () => {
+  const rule = /\.selftest-list\s*\{([^}]+)\}/.exec(css)[1];
+  assert.match(rule, /grid-template-columns:\s*repeat\(auto-fit,\s*minmax\(min\(100%,\s*300px\),\s*1fr\)\)/);
+});
+
+test("wide reports keep tables scrollable and long digests wrappable", () => {
+  assert.match(css, /\.table-wrap\s*\{[^}]*overflow-x:\s*auto/);
+  assert.match(css, /\.formula-item code\s*\{[^}]*word-break:\s*break-word/);
+});
+
 test("CSP blocks all network connections (the app is offline)", () => {
   const csp = /content="([^"]+)"/.exec(/<meta\s+http-equiv="Content-Security-Policy"[^>]+>/.exec(html)[0])[1];
   assert.ok(/connect-src 'none'/.test(csp));
