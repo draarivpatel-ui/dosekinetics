@@ -38,4 +38,4 @@ Then open `http://localhost:8000/`. The application is plain HTML, CSS and JavaS
 npm test
 ```
 
-The suite has 385 tests and passes with `npm test` (zero dependencies). The script enumerates each test file explicitly so the result is stable on Node 22, 24 and 26. A historical external Chromium audit reported 62 checks. That script lives outside this repository, the tested commit was not recorded here, and a standalone clone cannot reproduce the claim; it is not fresh browser acceptance evidence.
+The suite has 392 tests and passes with `npm test` (zero dependencies). The script enumerates each test file explicitly so the result is stable on Node 22, 24 and 26. A historical external Chromium audit reported 62 checks. That script lives outside this repository, the tested commit was not recorded here, and a standalone clone cannot reproduce the claim; it is not fresh browser acceptance evidence.

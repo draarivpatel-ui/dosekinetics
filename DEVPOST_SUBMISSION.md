@@ -51,7 +51,7 @@ The main trust challenge was making exports tamper-evident without overstating t
 - Deterministic missed, doubled, and delayed dose comparisons on the same chart as the nominal regimen.
 - Explicit renal and hepatic clearance scaling rather than a misleading direct substitution.
 - Canonical digest checked reports, a working tamper demo, strict scenario bookmarks, and CSV-injection-safe comparator output.
-- A 385 test zero dependency `npm test` suite covering engine math, populations, TDM, reports, DOM wiring, hardening, regressions, and shipped security invariants.
+- A 392 test zero dependency `npm test` suite covering engine math, populations, TDM, reports, DOM wiring, hardening, regressions, social-card metadata, and shipped security invariants.
 
 ## What we learned
 
