@@ -4,6 +4,10 @@ DoseKinetics is an offline drug concentration simulator for multiple dosing in t
 
 The software was created by Aariv Patel for the Human Health track at NorCal Hacks 27.
 
+**Live demo:** <https://aariv.xyz/dosekinetics/>
+
+**Devpost submission:** [DEVPOST_SUBMISSION.md](DEVPOST_SUBMISSION.md)
+
 ## Educational Scope Notice
 
 None of the five presets found in `js/pk-engine.js` have any clinical relevance; they are simply learning tools. The program runs offline in your browser without any clinical patient data or network requests, and is not medical advice.
